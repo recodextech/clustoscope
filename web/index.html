@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clustoscope</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%234c8dff' d='M16 2 29 9.5v13L16 30 3 22.5v-13z'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%230f1420'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path fill="var(--accent)" d="M16 2 29 9.5v13L16 30 3 22.5v-13z"/><circle cx="16" cy="16" r="5" fill="var(--bg)"/></svg>
+      <span>Clustoscope</span>
+      <span id="demoTag" class="tag hidden">demo</span>
+    </div>
+    <label class="picker"><span>Project</span><select id="projectSel" disabled></select></label>
+    <label class="picker wide"><span>Cluster</span><select id="clusterSel" disabled></select></label>
+    <label class="picker narrow" title="Which control-plane endpoint to connect to"><span>Endpoint</span>
+      <select id="epSel">
+        <option value="">auto</option><option value="public">public</option>
+        <option value="private">private</option><option value="dns">dns</option>
+      </select>
+    </label>
+    <div class="spacer"></div>
+    <button id="pfBadge" class="ghost" title="Active port-forwards">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 12h12m-4-5 5 5-5 5M20 4v16"/></svg>
+      Port forwards <span id="pfCount" class="count">0</span>
+    </button>
+    <div class="account">
+      <span id="accountEmail" class="muted"></span>
+      <button id="switchAcct" class="ghost small">Switch account</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div id="clusterCard" class="cluster-card empty-card">Select a cluster</div>
+      <div class="side-title">Namespaces</div>
+      <input id="nsFilter" class="side-input" placeholder="Filter, or type a name + Enter" autocomplete="off">
+      <ul id="nsList" class="ns-list"></ul>
+    </aside>
+
+    <main class="main">
+      <div class="toolbar">
+        <h2>Pods <span id="podCount" class="muted"></span></h2>
+        <input id="podSearch" class="grow" placeholder="Search name, node, label…" autocomplete="off">
+        <input id="labelSel" class="grow" placeholder="Label selector  e.g. app=storefront,team!=infra" autocomplete="off" spellcheck="false">
+        <label class="check"><input type="checkbox" id="autoRefresh" checked> Live</label>
+        <button id="refreshBtn" title="Refresh (R)">Refresh</button>
+      </div>
+      <div id="podError" class="banner error hidden"></div>
+      <div class="table-wrap">
+        <table id="podTable">
+          <thead><tr>
+            <th data-sort="name">Name</th><th data-sort="namespace">Namespace</th><th>Ready</th>
+            <th data-sort="status">Status</th><th data-sort="restarts" class="num">Restarts</th>
+            <th data-sort="age">Age</th><th data-sort="node">Node</th><th>Labels</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+        <div id="podEmpty" class="empty hidden"></div>
+      </div>
+    </main>
+
+    <section id="drawer" class="drawer hidden" aria-label="Pod details">
+      <div class="drawer-head">
+        <div class="drawer-title">
+          <span id="dStatusDot" class="dot"></span>
+          <div><div id="dName" class="mono strong"></div><div id="dNs" class="muted small"></div></div>
+        </div>
+        <button id="drawerClose" class="ghost icon" title="Close (Esc)">✕</button>
+      </div>
+      <nav class="tabs">
+        <button data-tab="overview" class="active">Overview</button>
+        <button data-tab="logs">Logs</button>
+        <button data-tab="forward">Port forward</button>
+      </nav>
+      <div class="drawer-body">
+        <div id="tab-overview" class="tab-pane"></div>
+
+        <div id="tab-logs" class="tab-pane hidden logs-pane">
+          <div class="log-controls">
+            <select id="logContainer" title="Container"></select>
+            <select id="logTail" title="Lines">
+              <option value="100">last 100</option><option value="500" selected>last 500</option>
+              <option value="2000">last 2000</option><option value="10000">last 10000</option><option value="0">all</option>
+            </select>
+            <label class="check"><input type="checkbox" id="logFollow" checked> Follow</label>
+            <label class="check"><input type="checkbox" id="logPrevious"> Previous</label>
+            <label class="check"><input type="checkbox" id="logTs"> Timestamps</label>
+            <label class="check"><input type="checkbox" id="logWrap" checked> Wrap</label>
+          </div>
+          <div class="log-controls">
+            <input id="logFilter" class="grow" placeholder="Filter lines (text or /regex/)" autocomplete="off" spellcheck="false">
+            <button id="logReload" title="Restart stream">Reload</button>
+            <button id="logClear">Clear</button>
+            <button id="logDownload">Download</button>
+          </div>
+          <div id="logStatus" class="log-status muted small"></div>
+          <div id="logView" class="log-view wrap"></div>
+          <button id="logJump" class="jump hidden">↓ Jump to latest</button>
+        </div>
+
+        <div id="tab-forward" class="tab-pane hidden"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="pfPanel" class="modal hidden" role="dialog" aria-label="Port forwards">
+  <div class="modal-card">
+    <div class="modal-head"><h3>Active port forwards</h3><button id="pfClose" class="ghost icon">✕</button></div>
+    <div id="pfList"></div>
+  </div>
+</div>
+
+<div id="loginOverlay" class="overlay hidden">
+  <div class="login-card">
+    <svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><path fill="var(--accent)" d="M16 2 29 9.5v13L16 30 3 22.5v-13z"/><circle cx="16" cy="16" r="5" fill="var(--panel)"/></svg>
+    <h1>Clustoscope</h1>
+    <p id="loginMsg" class="muted">Sign in with your Google account to browse your GKE clusters.</p>
+    <button id="loginBtn" class="google">
+      <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.6l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+      Sign in with Google
+    </button>
+    <div id="loginWaiting" class="waiting hidden">
+      <div class="spinner"></div>
+      <p>Finish signing in in the browser tab that just opened.</p>
+      <p class="small muted">No tab? <a id="loginLink" href="#" target="_blank" rel="noopener">Open the Google sign-in page</a></p>
+      <button id="loginCancel" class="ghost small">Cancel</button>
+    </div>
+    <p id="loginErr" class="error-text hidden"></p>
+    <p class="small muted foot">Uses <code>gcloud auth login</code>. Your credentials stay with gcloud on this machine.</p>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js"></script>
+</body>
+</html>
