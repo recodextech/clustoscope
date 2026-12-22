@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="128" alt="Clustoscope K3s app icon: an amber hexagon with k3s written inside">
+
 # Clustoscope K3s
 
 This is a fork of [Clustoscope](https://github.com/HADLakmal/clustoscope) that adds k3s. It has its own name, amber icon and settings, so both apps can be installed side by side.
