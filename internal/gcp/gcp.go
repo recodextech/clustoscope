@@ -45,6 +45,7 @@ type Endpoints struct {
 
 type Cluster struct {
 	Project        string            `json:"project"`
+	Kind           string            `json:"kind,omitempty"` // "" (GKE) or "k3s"
 	Name           string            `json:"name"`
 	Location       string            `json:"location"`
 	Status         string            `json:"status"`

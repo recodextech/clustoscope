@@ -87,6 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         var args = ["-app"]
         if demo { args.append("-demo") }
         if let p = defaults.string(forKey: "projects"), !p.isEmpty { args.append("-projects=\(p)") }
+        if let k = defaults.string(forKey: "k3s"), !k.isEmpty { args.append("-k3s=\(k)") }
         if let g = defaults.string(forKey: "gcloud"), !g.isEmpty { args.append("-gcloud=\(g)") }
 
         let p = Process(), input = Pipe(), output = Pipe()
@@ -244,14 +245,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             return f
         }
         let projects = field("projects", "All projects you can access")
+        let k3s = field("k3s", "project/zone/vm")
         let gcloud = field("gcloud", "Found automatically")
         let stack = NSStackView(views: [
             NSTextField(labelWithString: "Project IDs, separated by commas:"), projects,
+            NSTextField(labelWithString: "VMs that run k3s, separated by commas:"), k3s,
             NSTextField(labelWithString: "Path to gcloud:"), gcloud,
         ])
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.frame = NSRect(x: 0, y: 0, width: 360, height: 110)
+        stack.frame = NSRect(x: 0, y: 0, width: 360, height: 165)
 
         let a = NSAlert()
         a.messageText = "Settings"
@@ -262,6 +265,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         a.window.initialFirstResponder = projects
         guard a.runModal() == .alertFirstButtonReturn else { return }
 
+        // Checked here too, because the server refuses to start with a bad entry.
+        let vms = k3s.stringValue.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let pattern = "^([a-z0-9.-]+:)?[a-z][a-z0-9-]*(/[a-z]([a-z0-9-]*[a-z0-9])?){2}$"
+        if let bad = vms.first(where: { $0.range(of: pattern, options: .regularExpression) == nil }) {
+            let e = NSAlert()
+            e.messageText = "“\(bad)” is not a valid k3s VM"
+            e.informativeText = "Write it as project/zone/vm, for example my-project/europe-west1-b/my-vm."
+            e.runModal()
+            return
+        }
         let path = (gcloud.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) as NSString).expandingTildeInPath
         if !path.isEmpty && !FileManager.default.isExecutableFile(atPath: path) {
             let e = NSAlert()
@@ -271,6 +284,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             return
         }
         defaults.set(projects.stringValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "projects")
+        defaults.set(vms.joined(separator: ","), forKey: "k3s")
         defaults.set(path, forKey: "gcloud")
         restartServer()
     }

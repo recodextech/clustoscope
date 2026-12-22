@@ -93,7 +93,7 @@ function showLogin(opts = {}) {
   $('#loginOverlay').classList.remove('hidden');
   $('#loginMsg').textContent = opts.expired
     ? 'Your Google session has expired or you are signed out. Sign in again to continue.'
-    : 'Sign in with your Google account to browse your GKE clusters.';
+    : 'Sign in with your Google account to browse your clusters.';
   const err = $('#loginErr');
   if (opts.error && !opts.loginInProgress && opts.showError) { err.textContent = opts.error; err.classList.remove('hidden'); }
   else err.classList.add('hidden');
@@ -196,12 +196,12 @@ async function selectProject(id) {
   try { state.clusters = await api(`/api/projects/${enc(id)}/clusters`); }
   catch (e) { sel.innerHTML = '<option>Error</option>'; showPodError('Could not list clusters: ' + e.message); return; }
   if (!state.clusters.length) {
-    sel.innerHTML = '<option>No GKE clusters in this project</option>';
+    sel.innerHTML = '<option>No clusters in this project</option>';
     $('#clusterCard').className = 'cluster-card empty-card';
     $('#clusterCard').textContent = 'No clusters';
     return;
   }
-  sel.innerHTML = state.clusters.map((c, i) => `<option value="${i}">${esc(c.name)} · ${esc(c.location)}${c.status !== 'RUNNING' ? ' (' + esc(c.status) + ')' : ''}</option>`).join('');
+  sel.innerHTML = state.clusters.map((c, i) => `<option value="${i}">${esc(c.name)}${c.kind === 'k3s' ? ' (k3s)' : ''} · ${esc(c.location)}${c.status !== 'RUNNING' ? ' (' + esc(c.status) + ')' : ''}</option>`).join('');
   const saved = (store.get().clusters || {})[id];
   let idx = state.clusters.findIndex((c) => saved && c.name === saved.name && c.location === saved.location);
   if (idx < 0) idx = 0;
@@ -222,8 +222,9 @@ function selectCluster(c) {
   state.cluster = c;
   const s = store.get();
   store.set({ clusters: { ...(s.clusters || {}), [state.project]: { name: c.name, location: c.location } } });
-  state.ep = ((s.endpoints || {})[`${c.project}/${c.location}/${c.name}`]) || '';
+  state.ep = c.kind === 'k3s' ? '' : ((s.endpoints || {})[`${c.project}/${c.location}/${c.name}`]) || '';
   $('#epSel').value = state.ep;
+  $('#epSel').disabled = c.kind === 'k3s'; // always the SSH tunnel
   renderClusterCard();
   loadNamespaces();
 }
@@ -232,6 +233,17 @@ function renderClusterCard() {
   const c = state.cluster, el = $('#clusterCard');
   if (!c) { el.className = 'cluster-card empty-card'; el.textContent = 'Select a cluster'; return; }
   el.className = 'cluster-card';
+  if (c.kind === 'k3s') {
+    el.innerHTML = `
+    <div class="cname"><span class="dot ${statusClass(c.status)}"></span>${esc(c.name)}</div>
+    <dl>
+      <dt>Location</dt><dd>${esc(c.location)}</dd>
+      <dt>Mode</dt><dd>k3s on a VM</dd>
+      <dt>Endpoint</dt><dd>SSH tunnel</dd>
+      <dt>Access</dt><dd>View only</dd>
+    </dl>`;
+    return;
+  }
   const pools = (c.nodePools || []).map((p) => `${p.name} (${p.machineType || 'auto'}${p.autoscaling ? `, ${p.minNodes}–${p.maxNodes}` : ''}${p.spot ? ', spot' : ''})`).join('<br>');
   const ep = c.endpoints || {};
   el.innerHTML = `
@@ -269,7 +281,7 @@ async function loadNamespaces() {
 }
 
 function endpointHint() {
-  return state.ep === '' ? ' — if this is a private cluster, try Endpoint = dns or private (needs VPN/VPC access).' : '';
+  return state.cluster?.kind !== 'k3s' && state.ep === '' ? ' — if this is a private cluster, try Endpoint = dns or private (needs VPN/VPC access).' : '';
 }
 
 function renderNamespaces() {

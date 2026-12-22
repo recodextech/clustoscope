@@ -1,4 +1,4 @@
-// Clustoscope: a local desktop viewer for GKE clusters.
+// Clustoscope: a local desktop viewer for GKE clusters and k3s on Compute Engine VMs.
 //
 //	make app            # builds the Mac app (macapp/ wraps this server)
 //	go run .            # opens the UI in your browser
@@ -26,6 +26,7 @@ import (
 
 	"github.com/HADLakmal/clustoscope/internal/auth"
 	"github.com/HADLakmal/clustoscope/internal/gcp"
+	"github.com/HADLakmal/clustoscope/internal/k3s"
 	"github.com/HADLakmal/clustoscope/internal/server"
 	"github.com/HADLakmal/clustoscope/web"
 )
@@ -37,6 +38,7 @@ func main() {
 	noBrowser := flag.Bool("no-browser", false, "don't open the browser automatically")
 	endpoint := flag.String("endpoint", "auto", "default control-plane endpoint: auto, public, private or dns")
 	projects := flag.String("projects", "", "comma-separated project IDs to show (skips project discovery)")
+	k3sVMs := flag.String("k3s", "", "comma-separated VMs that run k3s, each as project/zone/vm")
 	gcloudPath := flag.String("gcloud", "", "path to the gcloud CLI (default: found on PATH)")
 	updateADC := flag.Bool("update-adc", false, "also refresh Application Default Credentials when signing in")
 	demo := flag.Bool("demo", false, "run with fake data (no GCP access needed)")
@@ -60,13 +62,19 @@ func main() {
 	}
 
 	var backend server.Backend
-	cancelLogin := func() {}
+	cancelLogin, closeK3s := func() {}, func() {}
 	if *demo {
 		backend = server.NewDemoBackend()
 	} else {
 		am := auth.New(*gcloudPath, *updateADC)
 		gc := gcp.New(am.Token, am.Invalidate, splitCSV(*projects))
-		backend = server.NewRealBackend(am, gc, *endpoint)
+		vms, err := k3s.ParseVMs(splitCSV(*k3sVMs))
+		if err != nil {
+			log.Fatal(err)
+		}
+		km := k3s.NewManager(am.Gcloud(), vms)
+		closeK3s = km.Close
+		backend = server.NewRealBackend(am, gc, km, *endpoint)
 
 		cancelLogin = am.CancelLogin
 		if *appMode {
@@ -122,6 +130,7 @@ func main() {
 	log.Println("shutting down")
 	cancelLogin()
 	srv.Shutdown()
+	closeK3s()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	_ = hs.Shutdown(ctx)

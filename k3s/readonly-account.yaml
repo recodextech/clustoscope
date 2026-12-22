@@ -1,0 +1,43 @@
+# The account Clustoscope uses on a k3s cluster. It can list namespaces, pods
+# and events and read logs. It can't read Secrets, change anything, run
+# commands in pods or forward ports.
+#
+#   sudo k3s kubectl apply -f readonly-account.yaml
+#
+# Remove it, and Clustoscope's access, with "delete" instead of "apply".
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: clustoscope
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: clustoscope
+  namespace: clustoscope
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: clustoscope-readonly
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, pods, events]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: clustoscope-readonly
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: clustoscope-readonly
+subjects:
+  - kind: ServiceAccount
+    name: clustoscope
+    namespace: clustoscope

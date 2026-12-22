@@ -60,6 +60,9 @@ func New(gcloudPath string, updateADC bool) *Manager {
 	return &Manager{gcloud: gcloudPath, updateADC: updateADC}
 }
 
+// Gcloud returns the path to the gcloud CLI, or "" if it was not found.
+func (m *Manager) Gcloud() string { return m.gcloud }
+
 // findGcloud prefers PATH, then the usual install locations.
 func findGcloud() string {
 	if p, err := exec.LookPath("gcloud"); err == nil {
