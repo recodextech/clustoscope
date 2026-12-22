@@ -1,4 +1,4 @@
-// Clustoscope.app: a native window around the Go server in Contents/Resources.
+// Clustoscope K3s.app: a native window around the Go server in Contents/Resources.
 import AppKit
 import WebKit
 
@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var demo = CommandLine.arguments.contains("--demo")
     private let defaults = UserDefaults.standard
     private let logURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Logs/Clustoscope.log")
+        .appendingPathComponent("Library/Logs/Clustoscope-K3s.log")
 
     // MARK: lifecycle
 
@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1360, height: 860),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "Clustoscope"
+        window.title = "Clustoscope K3s"
         window.appearance = NSAppearance(named: .darkAqua)
         window.minSize = NSSize(width: 900, height: 560)
         window.isReleasedWhenClosed = false
@@ -84,7 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard let bin = Bundle.main.url(forResource: "clustoscope-server", withExtension: nil) else {
             return fatal("The app bundle is incomplete. Rebuild it with “make app”.")
         }
-        var args = ["-app"]
+        var args = ["-app", "-port=7421"]  // the original app uses 7420
         if demo { args.append("-demo") }
         if let p = defaults.string(forKey: "projects"), !p.isEmpty { args.append("-projects=\(p)") }
         if let k = defaults.string(forKey: "k3s"), !k.isEmpty { args.append("-k3s=\(k)") }
@@ -147,7 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         server = nil
         serverInput = nil
         let a = NSAlert()
-        a.messageText = "Clustoscope’s background server stopped"
+        a.messageText = "Clustoscope K3s’s background server stopped"
         a.informativeText = "Port forwards are closed. Details are in \(logURL.path)."
         a.addButton(withTitle: "Restart")
         a.addButton(withTitle: "Quit")
@@ -156,7 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func fatal(_ msg: String) {
         let a = NSAlert()
-        a.messageText = "Clustoscope could not start"
+        a.messageText = "Clustoscope K3s could not start"
         a.informativeText = msg
         a.runModal()
         NSApp.terminate(nil)
@@ -304,16 +304,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             i.keyEquivalentModifierMask = mods
             return i
         }
-        _ = menu("Clustoscope", [
-            item("About Clustoscope", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+        _ = menu("Clustoscope K3s", [
+            item("About Clustoscope K3s", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
             .separator(),
             item("Settings…", #selector(showSettings), ","),
             item("Demo Mode", #selector(toggleDemo)),
             .separator(),
-            item("Hide Clustoscope", #selector(NSApplication.hide(_:)), "h"),
+            item("Hide Clustoscope K3s", #selector(NSApplication.hide(_:)), "h"),
             item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
             .separator(),
-            item("Quit Clustoscope", #selector(NSApplication.terminate(_:)), "q"),
+            item("Quit Clustoscope K3s", #selector(NSApplication.terminate(_:)), "q"),
         ])
         _ = menu("Edit", [
             item("Undo", Selector(("undo:")), "z"),

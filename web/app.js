@@ -99,7 +99,7 @@ function showLogin(opts = {}) {
   else err.classList.add('hidden');
   setLoginWaiting(!!opts.loginInProgress, opts.loginUrl);
   if (opts.gcloudFound === false) {
-    err.innerHTML = 'The <code>gcloud</code> CLI was not found. Install the Google Cloud SDK, then restart Clustoscope. If it is already installed, set its path in <b>Clustoscope → Settings</b> (or pass <code>-gcloud /path/to/gcloud</code> on the command line).';
+    err.innerHTML = 'The <code>gcloud</code> CLI was not found. Install the Google Cloud SDK, then restart Clustoscope K3s. If it is already installed, set its path in <b>Clustoscope K3s → Settings</b> (or pass <code>-gcloud /path/to/gcloud</code> on the command line).';
     err.classList.remove('hidden');
     $('#loginBtn').disabled = true;
   }
@@ -118,7 +118,7 @@ function hideLogin() { $('#loginOverlay').classList.add('hidden'); }
 function showSessionExpired() {
   showLogin();
   $('#loginBtn').classList.add('hidden');
-  $('#loginMsg').innerHTML = 'This session is no longer valid. Quit and reopen Clustoscope, or open the link printed in the terminal if you started it there.';
+  $('#loginMsg').innerHTML = 'This session is no longer valid. Quit and reopen Clustoscope K3s, or open the link printed in the terminal if you started it there.';
 }
 
 async function startLogin() {
@@ -715,7 +715,7 @@ function renderForwardTab() {
     <div class="section"><h4>Active for this pod</h4>
       ${mine.length ? `<table class="list-table"><tbody>${mine.map((f) => forwardRow(f, false)).join('')}</tbody></table>` : '<span class="muted">None</span>'}
     </div>
-    <p class="muted small">Forwards listen on 127.0.0.1 only and stay up until you stop them or quit Clustoscope. Each new local connection opens a fresh tunnel through the GKE control plane, like <code>kubectl port-forward</code>.</p>`;
+    <p class="muted small">Forwards listen on 127.0.0.1 only and stay up until you stop them or quit Clustoscope K3s. Each new local connection opens a fresh tunnel through the cluster’s control plane, like <code>kubectl port-forward</code>.</p>`;
 }
 
 // ---------- events ----------
@@ -857,7 +857,7 @@ setInterval(async () => {
   try {
     const meta = await api('/api/meta');
     $('#demoTag').classList.toggle('hidden', !meta.demo);
-    document.title = 'Clustoscope' + (meta.demo ? ' (demo)' : '');
+    document.title = 'Clustoscope K3s' + (meta.demo ? ' (demo)' : '');
   } catch { return; }
   renderPods();
   try { await checkAuth(); } catch (e) { toast(e.message, true); }

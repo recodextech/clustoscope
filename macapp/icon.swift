@@ -25,10 +25,18 @@ func draw(_ px: Int) -> Data {
         i == 0 ? hex.move(to: p) : hex.line(to: p)
     }
     hex.close()
-    NSGradient(starting: NSColor(red: 0.42, green: 0.64, blue: 1, alpha: 1),
-               ending: NSColor(red: 0.18, green: 0.44, blue: 0.88, alpha: 1))!.draw(in: hex, angle: -90)
-    dark.setFill()
-    NSBezierPath(ovalIn: NSRect(x: 402, y: 402, width: 220, height: 220)).fill()
+    NSGradient(starting: NSColor(red: 1, green: 0.80, blue: 0.25, alpha: 1),
+               ending: NSColor(red: 0.96, green: 0.56, blue: 0.07, alpha: 1))!.draw(in: hex, angle: -90)
+
+    let base = NSFont.systemFont(ofSize: 222, weight: .black)
+    let font = base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 222) } ?? base
+    let label = NSAttributedString(string: "k3s", attributes: [.font: font, .foregroundColor: dark, .kern: -6])
+    // Center the drawn letters, not the line box.
+    let line = CTLineCreateWithAttributedString(label)
+    let box = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+    let cg = NSGraphicsContext.current!.cgContext
+    cg.textPosition = CGPoint(x: 512 - box.midX, y: 512 - box.midY)
+    CTLineDraw(line, cg)
 
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!

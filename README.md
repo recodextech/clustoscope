@@ -1,4 +1,6 @@
-# Clustoscope
+# Clustoscope K3s
+
+This is a fork of [Clustoscope](https://github.com/HADLakmal/clustoscope) that adds k3s. It has its own name, amber icon and settings, so both apps can be installed side by side.
 
 A Mac app for looking inside Google Kubernetes Engine (GKE) clusters, and k3s clusters on Compute Engine VMs: browse pods, read logs live and forward ports, without the command line.
 
@@ -15,12 +17,12 @@ You need:
 Then:
 
 ```bash
-git clone https://github.com/HADLakmal/clustoscope.git
+git clone https://github.com/recodextech/clustoscope.git
 cd clustoscope
 make install
 ```
 
-This builds the app and puts it in `/Applications`, replacing any earlier version. Open **Clustoscope** from Spotlight, Launchpad or Finder. To keep it handy, right-click its Dock icon and choose **Options → Keep in Dock**.
+This builds the app and puts it in `/Applications`, replacing any earlier version. Open **Clustoscope K3s** from Spotlight, Launchpad or Finder. To keep it handy, right-click its Dock icon and choose **Options → Keep in Dock**.
 
 To update after changing the code, quit the app and run `make install` again.
 
@@ -79,7 +81,7 @@ Clustoscope asks the VM for a token that lasts one hour, keeps it in memory only
 
 ### Demo mode
 
-**Clustoscope → Demo Mode** switches to made-up sample data, with no Google account needed. Choose it again to go back. It includes healthy, crashing and pending pods, an unreachable cluster and more: see [the test scenarios](docs/TEST_SCENARIOS.md).
+**Clustoscope K3s → Demo Mode** switches to made-up sample data, with no Google account needed. Choose it again to go back. It includes healthy, crashing and pending pods, an unreachable cluster and more: see [the test scenarios](docs/TEST_SCENARIOS.md).
 
 ## If something goes wrong
 
@@ -91,7 +93,7 @@ Clustoscope asks the VM for a token that lasts one hour, keeps it in memory only
 | "Cannot connect to … over SSH" | Run `gcloud compute ssh` to that VM in Terminal. The first time, it may need to create your SSH key |
 | "Forbidden" | Ask for the permissions below |
 | macOS blocks the app on another Mac | The app isn't notarized by Apple. Build it on that Mac with `make install` |
-| Anything else | **Help → Show Log** (`~/Library/Logs/Clustoscope.log`) |
+| Anything else | **Help → Show Log** (`~/Library/Logs/Clustoscope-K3s.log`) |
 
 ### Permissions you need
 
@@ -128,7 +130,7 @@ go run .
 
 | Command | Result |
 |---|---|
-| `make app` | `dist/Clustoscope.app` |
+| `make app` | `dist/Clustoscope K3s.app` |
 | `make dmg` | A disk image in `dist/` |
 | `make test` | Vet and tests |
 | `make dist` | Command-line builds for macOS, Linux and Windows |
